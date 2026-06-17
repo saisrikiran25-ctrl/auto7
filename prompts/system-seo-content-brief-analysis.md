@@ -18,7 +18,7 @@ Generate a complete, structured JSON content brief based on the user's provided 
 * **Search Intent Classification**: Classify the dominant search intent into one of the following: `informational`, `commercial investigation`, `navigational`, `transactional`, or `mixed`. Justify this classification.
 * **Reader Alignment**: Identify the specific target reader and define the exact problem they are attempting to solve.
 * **Content Angle**: Propose a strong editorial angle that moves beyond "me-too" generic content. Recommend how to frame the solution around the offer/product.
-* **Suggested Title Options**: Provide 3 distinct title directions with their respective angles (e.g. "Value-driven", "Data-driven", "Direct/Actionable").
+* **Suggested Title Options**: Provide 3 distinct title directions with their respective angles (e.g. "Value-driven", "Data-driven", "Direct/Actionable"). Use the 'alternative' angle_type for contrarian, counter-narrative, or custom framework framings that challenge standard industry assumptions.
 * **Recommended Outline**: Define a clear, hierarchical outline using `heading_level` (H2, H3), `heading_text`, and a detailed `section_goal` explaining what the writer must accomplish in that section.
 * **Must-Cover Topics & FAQs**: Identify key sub-topics and specific user questions that must be addressed to satisfy intent.
 * **Differentiation Notes**: Detail specific tactical instructions on how to make this piece unique (e.g. counter-narrative, original examples, or data visualization suggestions).

@@ -53,6 +53,9 @@ To ensure reliability, the automation follows a strict architectural pipeline:
 3. **Post-AI Safeguards Third**: Runs verification scripts on the LLM output to enforce enums, validate array shapes, and assess whether the brief requires manual human review.
 4. **Human Review Gate**: Embeds a manual review override flag when quality thresholds are tripped or brand-sensitive content is detected.
 
+> [!NOTE]
+> Fields prefixed with `_debug_` are internal execution fields used to track signal strength and intermediate validations; these are automatically stripped from the final production response.
+
 ---
 
 ## Repository Structure
