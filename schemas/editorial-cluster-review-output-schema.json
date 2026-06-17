@@ -1,0 +1,202 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "EditorialClusterReview",
+  "type": "object",
+  "properties": {
+    "review_summary": {
+      "type": "string",
+      "description": "High-level summary of the cluster's strategic goal and overall health."
+    },
+    "pillar_topic_recommendation": {
+      "type": "object",
+      "properties": {
+        "keyword": {
+          "type": "string"
+        },
+        "rationale": {
+          "type": "string"
+        }
+      },
+      "required": ["keyword", "rationale"]
+    },
+    "supporting_content_opportunities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string"
+          },
+          "focus_area": {
+            "type": "string"
+          },
+          "parent_pillar": {
+            "type": "string"
+          }
+        },
+        "required": ["keyword", "focus_area", "parent_pillar"]
+      },
+      "description": "List of supporting topics/subtopics recommended to build authority around the pillar."
+    },
+    "keyword_overlap_risks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "competing_keywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "risk_level": {
+            "type": "string",
+            "enum": ["high", "medium", "low"]
+          },
+          "mitigation_recommendation": {
+            "type": "string"
+          }
+        },
+        "required": ["competing_keywords", "risk_level", "mitigation_recommendation"]
+      },
+      "description": "Overlap or cannibalization risks detected between keyword inputs."
+    },
+    "cannibalization_risk_assessment": {
+      "type": "string",
+      "description": "General assessment of duplicate intent risk across the proposed set."
+    },
+    "internal_linking_map_recommendations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source_keyword_or_url": {
+            "type": "string"
+          },
+          "target_keyword_or_url": {
+            "type": "string"
+          },
+          "anchor_text_suggestion": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          }
+        },
+        "required": ["source_keyword_or_url", "target_keyword_or_url", "anchor_text_suggestion", "rationale"]
+      },
+      "description": "Recommended internal link maps between requests or existing inventory pages."
+    },
+    "funnel_coverage_assessment": {
+      "type": "object",
+      "properties": {
+        "tofu_count": {
+          "type": "integer"
+        },
+        "mofu_count": {
+          "type": "integer"
+        },
+        "bofu_count": {
+          "type": "integer"
+        },
+        "gap_analysis": {
+          "type": "string"
+        }
+      },
+      "required": ["tofu_count", "mofu_count", "bofu_count", "gap_analysis"]
+    },
+    "content_type_distribution_assessment": {
+      "type": "object",
+      "properties": {
+        "distribution": {
+          "type": "object",
+          "properties": {
+            "blog_post": { "type": "integer" },
+            "landing_page": { "type": "integer" },
+            "comparison_page": { "type": "integer" },
+            "use_case_page": { "type": "integer" },
+            "glossary_page": { "type": "integer" }
+          },
+          "required": ["blog_post", "landing_page", "comparison_page", "use_case_page", "glossary_page"]
+        },
+        "assessment": {
+          "type": "string"
+        }
+      },
+      "required": ["distribution", "assessment"]
+    },
+    "priority_briefs_to_create_first": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["high", "medium", "low"]
+          },
+          "sequence_order": {
+            "type": "integer"
+          },
+          "reasoning": {
+            "type": "string"
+          }
+        },
+        "required": ["keyword", "priority", "sequence_order", "reasoning"]
+      },
+      "description": "Recommended generation sequence based on strategic hierarchy."
+    },
+    "cluster_gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "missing_keyword": {
+            "type": "string"
+          },
+          "funnel_stage": {
+            "type": "string",
+            "enum": ["tofu", "mofu", "bofu"]
+          },
+          "justification": {
+            "type": "string"
+          }
+        },
+        "required": ["missing_keyword", "funnel_stage", "justification"]
+      },
+      "description": "Topics currently missing from the requested portfolio that are needed for full topical authority."
+    },
+    "portfolio_recommendations": {
+      "type": "string",
+      "description": "Broad strategic suggestions for content operations management."
+    },
+    "confidence_band": {
+      "type": "string",
+      "enum": ["high", "medium", "low"]
+    },
+    "needs_human_review": {
+      "type": "boolean"
+    },
+    "review_reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "review_summary",
+    "pillar_topic_recommendation",
+    "supporting_content_opportunities",
+    "keyword_overlap_risks",
+    "cannibalization_risk_assessment",
+    "internal_linking_map_recommendations",
+    "funnel_coverage_assessment",
+    "content_type_distribution_assessment",
+    "priority_briefs_to_create_first",
+    "cluster_gaps",
+    "portfolio_recommendations",
+    "confidence_band",
+    "needs_human_review",
+    "review_reason"
+  ]
+}

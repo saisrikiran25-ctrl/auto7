@@ -1,0 +1,644 @@
+{
+  "name": "SEO Content Brief Builder",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "seo-content-brief-builder",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "notesInFlow": true,
+      "notes": "Incoming request entrypoint. Expects user_id, analysis_mode, and parameters."
+    },
+    {
+      "parameters": {
+        "fields": {
+          "values": [
+            {
+              "name": "llm_provider_url",
+              "stringValue": "https://api.openai.com/v1/chat/completions"
+            },
+            {
+              "name": "llm_model",
+              "stringValue": "gpt-4o"
+            },
+            {
+              "name": "temperature",
+              "numberValue": 0.3
+            },
+            {
+              "name": "max_tokens",
+              "numberValue": 4000
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2",
+      "name": "Provider Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        450,
+        300
+      ],
+      "notesInFlow": true,
+      "notes": "Centralized LLM API settings and model parameters."
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json;\nconst analysis_mode = input.analysis_mode || 'single_brief';\nconst preferred_tone = input.preferred_tone || 'professional, authoritative, and actionable';\nconst user_id = input.user_id || 'anonymous';\n\n// Normalize brief request\nlet brief_request = input.brief_request || {};\nbrief_request.primary_keyword = (brief_request.primary_keyword || '').trim();\nbrief_request.secondary_keywords = Array.isArray(brief_request.secondary_keywords) ? brief_request.secondary_keywords : [];\nbrief_request.content_type = (brief_request.content_type || 'blog post').toLowerCase().trim();\nbrief_request.target_audience = (brief_request.target_audience || '').trim();\nbrief_request.search_intent_hint = (brief_request.search_intent_hint || '').trim();\nbrief_request.offer_or_product = (brief_request.offer_or_product || '').trim();\nbrief_request.cta_goal = (brief_request.cta_goal || '').trim();\nbrief_request.funnel_stage = (brief_request.funnel_stage || 'middle-of-funnel').trim();\nbrief_request.brand_voice = (brief_request.brand_voice || 'helpful and clear').trim();\nbrief_request.existing_internal_links = Array.isArray(brief_request.existing_internal_links) ? brief_request.existing_internal_links : [];\nbrief_request.existing_content_gaps = (brief_request.existing_content_gaps || '').trim();\nbrief_request.competitor_notes = (brief_request.competitor_notes || '').trim();\nbrief_request.target_word_count_range = (brief_request.target_word_count_range || '1000-1500 words').trim();\nbrief_request.must_include_points = Array.isArray(brief_request.must_include_points) ? brief_request.must_include_points : [];\nbrief_request.must_avoid_points = Array.isArray(brief_request.must_avoid_points) ? brief_request.must_avoid_points : [];\nbrief_request.notes = (brief_request.notes || '').trim();\n\n// Normalize cluster request\nlet cluster_request = input.cluster_request || {};\ncluster_request.keyword_set = Array.isArray(cluster_request.keyword_set) ? cluster_request.keyword_set : [];\ncluster_request.existing_content_inventory = Array.isArray(cluster_request.existing_content_inventory) ? cluster_request.existing_content_inventory : [];\ncluster_request.draft_brief_summaries = Array.isArray(cluster_request.draft_brief_summaries) ? cluster_request.draft_brief_summaries : [];\ncluster_request.business_priority_notes = (cluster_request.business_priority_notes || '').trim();\ncluster_request.content_goals = (cluster_request.content_goals || '').trim();\ncluster_request.editorial_constraints = (cluster_request.editorial_constraints || '').trim();\ncluster_request.site_sections_or_topic_clusters = Array.isArray(cluster_request.site_sections_or_topic_clusters) ? cluster_request.site_sections_or_topic_clusters : [];\n\nreturn {\n  user_id,\n  analysis_mode,\n  preferred_tone,\n  brief_request,\n  cluster_request,\n  _debug_: {\n    normalized_at: new Date().toISOString()\n  }\n};"
+      },
+      "id": "3",
+      "name": "Normalize Brief Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        650,
+        300
+      ],
+      "notesInFlow": true,
+      "notes": "Standardize raw inputs and populate arrays."
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json;\nconst is_cluster = input.analysis_mode === 'cluster_review';\nlet has_errors = false;\nlet errors = [];\n\nif (is_cluster) {\n  if (!input.cluster_request.keyword_set || input.cluster_request.keyword_set.length === 0) {\n    has_errors = true;\n    errors.push('Missing cluster_request.keyword_set parameter.');\n  }\n} else {\n  if (!input.brief_request.primary_keyword) {\n    has_errors = true;\n    errors.push('Missing brief_request.primary_keyword parameter.');\n  }\n}\n\nreturn {\n  ...input,\n  _debug_: {\n    ...input._debug_,\n    validation: {\n      has_errors,\n      errors\n    }\n  }\n};"
+      },
+      "id": "4",
+      "name": "Validate Required Fields",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        850,
+        300
+      ],
+      "notesInFlow": true,
+      "notes": "Ensure primary keyword or keyword set is present."
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json;\nif (input._debug_.validation.has_errors) {\n  return input;\n}\n\nconst brief = input.brief_request;\nconst is_cluster = input.analysis_mode === 'cluster_review';\nlet signal_score = 1.0;\nlet gaps = [];\n\nif (!is_cluster) {\n  const allowedTypes = ['blog post', 'landing page', 'comparison page', 'use case page', 'glossary page'];\n  if (!allowedTypes.includes(brief.content_type)) {\n    signal_score -= 0.2;\n    gaps.push(`Unsupported content type: '${brief.content_type}'.`);\n  }\n  \n  if (!brief.target_audience || brief.target_audience.length < 15) {\n    signal_score -= 0.3;\n    gaps.push('Target audience is missing or described too briefly.');\n  }\n  \n  if (!brief.cta_goal) {\n    signal_score -= 0.15;\n    gaps.push('CTA goal is empty.');\n  }\n  \n  if (!brief.existing_internal_links || brief.existing_internal_links.length === 0) {\n    signal_score -= 0.15;\n    gaps.push('No internal links supplied.');\n  } else {\n    const invalid = brief.existing_internal_links.filter(l => !l.url || !l.url.startsWith('http'));\n    if (invalid.length > 0) {\n      signal_score -= 0.1;\n      gaps.push(`Found ${invalid.length} invalid internal link formats.`);\n    }\n  }\n  \n  if (brief.secondary_keywords.length > 8) {\n    signal_score -= 0.1;\n    gaps.push('More than 8 secondary keywords supplied.');\n  }\n} else {\n  const cluster = input.cluster_request;\n  if (cluster.keyword_set.length > 15) {\n    signal_score -= 0.2;\n    gaps.push('Keyword set too large for a single cluster review.');\n  }\n}\n\nreturn {\n  ...input,\n  _debug_: {\n    ...input._debug_,\n    signal_strength: {\n      score: parseFloat(signal_score.toFixed(2)),\n      gaps\n    }\n  }\n};"
+      },
+      "id": "5",
+      "name": "Run Deterministic Brief Checks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        1050,
+        300
+      ],
+      "notesInFlow": true,
+      "notes": "Analyze strategy variables and evaluate data quality."
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json;\nconst has_errors = input._debug_.validation.has_errors;\nconst score = input._debug_.signal_strength?.score ?? 1.0;\nconst valid_signal = !has_errors && score >= 0.4;\n\nreturn {\n  ...input,\n  _debug_: {\n    ...input._debug_,\n    signal_strength: {\n      ...(input._debug_.signal_strength || {}),\n      valid_signal\n    }\n  }\n};"
+      },
+      "id": "6",
+      "name": "Detect Brief Signals / Gaps",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        1250,
+        300
+      ],
+      "notesInFlow": true,
+      "notes": "Define signal strength threshold pass/fail boolean."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json._debug_.signal_strength.valid_signal}}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "7",
+      "name": "Validate Signal Strength",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1450,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json._debug_.signal_strength.valid_signal}}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "8",
+      "name": "If Valid Signal",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        1650,
+        300
+      ],
+      "notesInFlow": true,
+      "notes": "Route execution based on signal strength boolean."
+    },
+    {
+      "parameters": {
+        "fields": {
+          "values": [
+            {
+              "name": "success",
+              "booleanValue": false
+            },
+            {
+              "name": "error_code",
+              "stringValue": "LOW_SIGNAL_STRENGTH"
+            },
+            {
+              "name": "message",
+              "stringValue": "The strategy request inputs were incomplete or of low-signal. AI brief generation was blocked."
+            },
+            {
+              "name": "gaps",
+              "stringValue": "={{$json._debug_.signal_strength.gaps}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9",
+      "name": "Low Signal Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        1850,
+        450
+      ],
+      "notesInFlow": true,
+      "notes": "Returns short-circuit payload mapping input gaps."
+    },
+    {
+      "parameters": {
+        "fields": {
+          "values": [
+            {
+              "name": "system_prompt",
+              "stringValue": "You are an expert SEO Content Brief Strategist. Turn keyword strategy inputs into structured, writer-ready SEO briefs. Return JSON only. No article drafting."
+            },
+            {
+              "name": "user_prompt",
+              "stringValue": "=Generate a content brief for: {\\n  \"primary_keyword\": \"{{$json.brief_request.primary_keyword}}\",\\n  \"secondary_keywords\": {{$json.brief_request.secondary_keywords}},\\n  \"content_type\": \"{{$json.brief_request.content_type}}\",\\n  \"target_audience\": \"{{$json.brief_request.target_audience}}\",\\n  \"search_intent_hint\": \"{{$json.brief_request.search_intent_hint}}\",\\n  \"offer_or_product\": \"{{$json.brief_request.offer_or_product}}\",\\n  \"funnel_stage\": \"{{$json.brief_request.funnel_stage}}\",\\n  \"brand_voice\": \"{{$json.brief_request.brand_voice}}\",\\n  \"existing_internal_links\": {{$json.brief_request.existing_internal_links}},\\n  \"cta_goal\": \"{{$json.brief_request.cta_goal}}\"\\n}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "10",
+      "name": "Prep SEO Brief Request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        1850,
+        150
+      ],
+      "notesInFlow": true,
+      "notes": "Templates prompt strings for Single Brief mode."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node[\"Provider Config\"].json.llm_provider_url}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headers": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{$node[\\\"Provider Config\\\"].json.llm_model}}\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"{{$json.system_prompt}}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"{{$json.user_prompt}}\"\n    }\n  ],\n  \"temperature\": {{$node[\\\"Provider Config\\\"].json.temperature}},\n  \"max_tokens\": {{$node[\\\"Provider Config\\\"].json.max_tokens}}\n}",
+        "options": {
+          "retryOnFail": true,
+          "maxRedirects": 3
+        }
+      },
+      "id": "11",
+      "name": "AI: Generate SEO Brief",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        2050,
+        150
+      ],
+      "notesInFlow": true,
+      "notes": "Sends formatted brief template payloads to LLM API endpoint."
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json;\ntry {\n  const content = input.choices[0].message.content;\n  // Clean JSON wrapping tags if model output contains them\n  const cleanContent = content.replace(/^```json\\n?|```$/g, '').trim();\n  const brief = JSON.parse(cleanContent);\n  return {\n    success: true,\n    analysis_mode: \"single_brief\",\n    brief_raw: cleanContent,\n    brief_parsed: brief,\n    _error_: null\n  };\n} catch (err) {\n  return {\n    success: false,\n    analysis_mode: \"single_brief\",\n    brief_raw: input.choices?.[0]?.message?.content || '',\n    brief_parsed: {},\n    _error_: `JSON parsing failed: ${err.message}`\n  };\n}"
+      },
+      "id": "12",
+      "name": "Parse SEO Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        2250,
+        150
+      ],
+      "notesInFlow": true,
+      "notes": "Parse LLM response into native JSON object structure."
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json;\nif (!input.success) {\n  return {\n    ...input,\n    needs_human_review: true,\n    review_reason: `AI malformed output fallback triggered: ${input._error_}`\n  };\n}\n\nlet brief = input.brief_parsed;\nlet needs_review = false;\nlet reason = '';\n\n// Quality safeguards check\nif (!brief.recommended_outline || !Array.isArray(brief.recommended_outline) || brief.recommended_outline.length < 3) {\n  needs_review = true;\n  reason += 'Recommended outline has insufficient sections (needs at least 3). ';\n}\n\nif (!brief.differentiation_notes || brief.differentiation_notes.length < 15) {\n  needs_review = true;\n  reason += 'Differentiation notes are weak or missing. ';\n}\n\nconst allowedIntents = ['informational', 'commercial investigation', 'navigational', 'transactional', 'mixed'];\nif (!allowedIntents.includes(brief.search_intent_classification)) {\n  needs_review = true;\n  reason += `Invalid search intent classification: \"${brief.search_intent_classification}\". `;\n}\n\nreturn {\n  success: true,\n  analysis_mode: \"single_brief\",\n  brief_parsed: {\n    ...brief,\n    needs_human_review: needs_review || brief.needs_human_review,\n    review_reason: (reason + (brief.review_reason || '')).trim()\n  }\n};"
+      },
+      "id": "13",
+      "name": "Deterministic Brief Quality Checks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        2450,
+        150
+      ],
+      "notesInFlow": true,
+      "notes": "Enforce array types, check outlines length, flag errors."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.brief_parsed.needs_human_review}}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "14",
+      "name": "Human Review Override",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        2650,
+        150
+      ],
+      "notesInFlow": true,
+      "notes": "Route failed outline quality briefs through human approval."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$node[\"Normalize Brief Input\"].json.analysis_mode}}",
+              "value2": "cluster_review"
+            }
+          ]
+        }
+      },
+      "id": "15",
+      "name": "If Cluster Review",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        2850,
+        150
+      ],
+      "notesInFlow": true,
+      "notes": "Decide if we execute additional cluster reviews."
+    },
+    {
+      "parameters": {
+        "fields": {
+          "values": [
+            {
+              "name": "system_prompt",
+              "stringValue": "You are an expert Editorial Cluster Analyst. Analyze a set of keyword briefs and existing inventory. Output JSON detailing cannibalization risks, priority scoring, gaps, and linking maps. No article prose."
+            },
+            {
+              "name": "user_prompt",
+              "stringValue": "=Analyze this cluster request:\\n{\\n  \"keyword_set\": {{$node[\"Normalize Brief Input\"].json.cluster_request.keyword_set}},\\n  \"existing_content_inventory\": {{$node[\"Normalize Brief Input\"].json.cluster_request.existing_content_inventory}},\\n  \"draft_brief_summaries\": [{{JSON.stringify($json.brief_parsed)}}],\\n  \"business_priority_notes\": \"{{$node[\"Normalize Brief Input\"].json.cluster_request.business_priority_notes}}\",\\n  \"content_goals\": \"{{$node[\"Normalize Brief Input\"].json.cluster_request.content_goals}}\",\\n  \"editorial_constraints\": \"{{$node[\"Normalize Brief Input\"].json.cluster_request.editorial_constraints}}\",\\n  \"site_sections_or_topic_clusters\": {{$node[\"Normalize Brief Input\"].json.cluster_request.site_sections_or_topic_clusters}}\\n}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "16",
+      "name": "Prep Cluster Review",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        3050,
+        50
+      ],
+      "notesInFlow": true,
+      "notes": "Templates prompt strings for Cluster Portfolio mode."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$node[\"Provider Config\"].json.llm_provider_url}}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headers": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"{{$node[\\\"Provider Config\\\"].json.llm_model}}\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"{{$json.system_prompt}}\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"{{$json.user_prompt}}\"\n    }\n  ],\n  \"temperature\": {{$node[\\\"Provider Config\\\"].json.temperature}},\n  \"max_tokens\": {{$node[\\\"Provider Config\\\"].json.max_tokens}}\n}",
+        "options": {
+          "retryOnFail": true,
+          "maxRedirects": 3
+        }
+      },
+      "id": "17",
+      "name": "AI: Cluster Review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        3250,
+        50
+      ],
+      "notesInFlow": true,
+      "notes": "Requests LLM to evaluate relationships and cannibalization."
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json;\ntry {\n  const content = input.choices[0].message.content;\n  const cleanContent = content.replace(/^```json\\n?|```$/g, '').trim();\n  const cluster = JSON.parse(cleanContent);\n  return {\n    success: true,\n    analysis_mode: \"cluster_review\",\n    cluster_parsed: cluster,\n    _error_: null\n  };\n} catch (err) {\n  return {\n    success: false,\n    analysis_mode: \"cluster_review\",\n    cluster_parsed: {},\n    _error_: `Cluster JSON parsing failed: ${err.message}`\n  };\n}"
+      },
+      "id": "18",
+      "name": "Parse Cluster Review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        3450,
+        50
+      ],
+      "notesInFlow": true,
+      "notes": "Extract and parse cluster review results."
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $json;\n\n// If webhook failed earlier with signal errors\nif (input.error_code === 'LOW_SIGNAL_STRENGTH') {\n  return input;\n}\n\nconst is_cluster = input.analysis_mode === 'cluster_review';\n\nif (is_cluster) {\n  const clusterData = input.cluster_parsed || {};\n  return {\n    success: input.success,\n    analysis_mode: \"cluster_review\",\n    data: {\n      review_summary: clusterData.review_summary || '',\n      pillar_topic_recommendation: clusterData.pillar_topic_recommendation || {},\n      supporting_content_opportunities: clusterData.supporting_content_opportunities || [],\n      keyword_overlap_risks: clusterData.keyword_overlap_risks || [],\n      cannibalization_risk_assessment: clusterData.cannibalization_risk_assessment || '',\n      internal_linking_map_recommendations: clusterData.internal_linking_map_recommendations || [],\n      funnel_coverage_assessment: clusterData.funnel_coverage_assessment || {},\n      content_type_distribution_assessment: clusterData.content_type_distribution_assessment || {},\n      priority_briefs_to_create_first: clusterData.priority_briefs_to_create_first || [],\n      cluster_gaps: clusterData.cluster_gaps || [],\n      portfolio_recommendations: clusterData.portfolio_recommendations || '',\n      confidence_band: clusterData.confidence_band || 'medium',\n      needs_human_review: clusterData.needs_human_review || false,\n      review_reason: clusterData.review_reason || ''\n    }\n  };\n} else {\n  const briefData = input.brief_parsed || {};\n  return {\n    success: true,\n    analysis_mode: \"single_brief\",\n    data: {\n      brief_summary: briefData.brief_summary || '',\n      primary_keyword: briefData.primary_keyword || '',\n      secondary_keywords: briefData.secondary_keywords || [],\n      search_intent_classification: briefData.search_intent_classification || '',\n      target_reader: briefData.target_reader || '',\n      reader_problem: briefData.reader_problem || '',\n      content_goal: briefData.content_goal || '',\n      recommended_angle: briefData.recommended_angle || '',\n      suggested_title_options: briefData.suggested_title_options || [],\n      meta_description_direction: briefData.meta_description_direction || '',\n      recommended_outline: briefData.recommended_outline || [],\n      must_cover_topics: briefData.must_cover_topics || [],\n      faq_opportunities: briefData.faq_opportunities || [],\n      internal_link_recommendations: briefData.internal_link_recommendations || [],\n      cta_recommendation: briefData.cta_recommendation || {},\n      differentiation_notes: briefData.differentiation_notes || '',\n      input_gaps_or_risks: briefData.input_gaps_or_risks || '',\n      confidence_band: briefData.confidence_band || 'medium',\n      needs_human_review: briefData.needs_human_review || false,\n      review_reason: briefData.review_reason || ''\n    }\n  };\n}"
+      },
+      "id": "19",
+      "name": "Final Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 1,
+      "position": [
+        3650,
+        150
+      ],
+      "notesInFlow": true,
+      "notes": "Removes internal _debug_ keys and shapes standardized response schemas."
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Provider Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Provider Config": {
+      "main": [
+        [
+          {
+            "node": "Normalize Brief Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Brief Input": {
+      "main": [
+        [
+          {
+            "node": "Validate Required Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Required Fields": {
+      "main": [
+        [
+          {
+            "node": "Run Deterministic Brief Checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Deterministic Brief Checks": {
+      "main": [
+        [
+          {
+            "node": "Detect Brief Signals / Gaps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect Brief Signals / Gaps": {
+      "main": [
+        [
+          {
+            "node": "Validate Signal Strength",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Signal Strength": {
+      "main": [
+        [
+          {
+            "node": "If Valid Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Valid Signal": {
+      "main": [
+        [
+          {
+            "node": "Prep SEO Brief Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Low Signal Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Low Signal Response": {
+      "main": [
+        [
+          {
+            "node": "Final Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep SEO Brief Request": {
+      "main": [
+        [
+          {
+            "node": "AI: Generate SEO Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: Generate SEO Brief": {
+      "main": [
+        [
+          {
+            "node": "Parse SEO Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse SEO Brief": {
+      "main": [
+        [
+          {
+            "node": "Deterministic Brief Quality Checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deterministic Brief Quality Checks": {
+      "main": [
+        [
+          {
+            "node": "Human Review Override",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Review Override": {
+      "main": [
+        [
+          {
+            "node": "If Cluster Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Final Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Cluster Review": {
+      "main": [
+        [
+          {
+            "node": "Prep Cluster Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Final Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep Cluster Review": {
+      "main": [
+        [
+          {
+            "node": "AI: Cluster Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI: Cluster Review": {
+      "main": [
+        [
+          {
+            "node": "Parse Cluster Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Cluster Review": {
+      "main": [
+        [
+          {
+            "node": "Final Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionTimeout": 300
+  }
+}

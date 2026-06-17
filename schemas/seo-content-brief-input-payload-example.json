@@ -1,0 +1,78 @@
+{
+  "user_id": "usr_9988221",
+  "analysis_mode": "single_brief",
+  "preferred_tone": "professional, authoritative, and actionable",
+  "brief_request": {
+    "primary_keyword": "b2b saas lead scoring",
+    "secondary_keywords": [
+      "lead scoring models",
+      "predictive lead scoring",
+      "how to build a lead scoring system",
+      "sales and marketing alignment"
+    ],
+    "content_type": "blog post",
+    "target_audience": "B2B Marketing Managers and Demand Generation Leads who are struggling with low sales conversion rates from marketing leads.",
+    "search_intent_hint": "commercial investigation",
+    "offer_or_product": "RevenueFlow Lead Scoring Platform",
+    "funnel_stage": "middle-of-funnel (MOFU)",
+    "brand_voice": "expert, pragmatic, data-driven, helpful",
+    "existing_internal_links": [
+      {
+        "url": "https://www.revenueflow.com/blog/what-is-lead-generation",
+        "anchor_text": "b2b lead generation guide"
+      },
+      {
+        "url": "https://www.revenueflow.com/features/predictive-scoring",
+        "anchor_text": "predictive scoring feature page"
+      }
+    ],
+    "existing_content_gaps": "Our current content covers lead generation basics but lacks detailed technical explanation of how to set up scoring thresholds.",
+    "competitor_notes": "Competitors focus heavily on basic rules-based models (points for clicks). We need to show why predictive/AI lead scoring is superior without sounding overly salesy.",
+    "target_word_count_range": "1500-2000 words",
+    "must_include_points": [
+      "Definition of demographic vs behavioral scoring",
+      "How to align with sales on lead qualification criteria",
+      "Step-by-step scoring threshold checklist",
+      "Difference between basic rules-based and predictive models"
+    ],
+    "must_avoid_points": [
+      "Avoid saying rules-based scoring is completely dead; it is still a starting point",
+      "Avoid highly technical database schema details",
+      "Do not promise 100% conversion rate improvements"
+    ],
+    "cta_goal": "Drive signups for the RevenueFlow free lead scoring audit tool.",
+    "notes": "Ensure the tone is tailored to mid-market to enterprise audiences, not small side-hustlers."
+  },
+  "cluster_request": {
+    "keyword_set": [
+      "b2b saas lead scoring",
+      "lead scoring models",
+      "predictive lead scoring",
+      "sales qualified lead definition",
+      "marketing qualified lead criteria"
+    ],
+    "existing_content_inventory": [
+      {
+        "url": "https://www.revenueflow.com/blog/what-is-lead-generation",
+        "topic": "lead generation basics"
+      },
+      {
+        "url": "https://www.revenueflow.com/blog/saas-metrics-guide",
+        "topic": "key SaaS metrics"
+      }
+    ],
+    "draft_brief_summaries": [
+      {
+        "primary_keyword": "b2b saas lead scoring",
+        "brief_summary": "A comprehensive guide on establishing scoring models and thresholds for SaaS."
+      }
+    ],
+    "business_priority_notes": "We need to establish ourselves as authorities on predictive lead scoring. Our primary product goal is to generate leads for our enterprise scoring platform.",
+    "content_goals": "Map out the full lifecycle of lead definitions from MQL to SQL to SQL criteria, establishing our AI model as the standard.",
+    "editorial_constraints": "Must use gender-neutral language and comply with GDPR/privacy guidelines regarding data collection.",
+    "site_sections_or_topic_clusters": [
+      "Lead Management",
+      "Sales & Marketing Alignment"
+    ]
+  }
+}

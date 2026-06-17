@@ -1,0 +1,186 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SEOContentBrief",
+  "type": "object",
+  "properties": {
+    "brief_summary": {
+      "type": "string",
+      "description": "A concise meta-summary of what this brief achieves and the core content goal."
+    },
+    "primary_keyword": {
+      "type": "string",
+      "description": "The target primary keyword."
+    },
+    "secondary_keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "List of secondary keywords to target."
+    },
+    "search_intent_classification": {
+      "type": "string",
+      "enum": ["informational", "commercial investigation", "navigational", "transactional", "mixed"],
+      "description": "Classification of dominant search intent."
+    },
+    "target_reader": {
+      "type": "string",
+      "description": "Description of the target reader persona."
+    },
+    "reader_problem": {
+      "type": "string",
+      "description": "The specific problem or pain point this page addresses."
+    },
+    "content_goal": {
+      "type": "string",
+      "description": "What the content must accomplish (e.g., educate, compare, convert)."
+    },
+    "recommended_angle": {
+      "type": "string",
+      "description": "The unique editorial angle or hook proposed."
+    },
+    "suggested_title_options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "angle_type": {
+            "type": "string",
+            "enum": ["value-driven", "data-driven", "authoritative", "alternative"]
+          }
+        },
+        "required": ["title", "angle_type"]
+      },
+      "description": "Distinct title directions suggested."
+    },
+    "meta_description_direction": {
+      "type": "string",
+      "description": "Copywriting direction and keyword targeting guide for the meta description."
+    },
+    "recommended_outline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "heading_level": {
+            "type": "string",
+            "enum": ["H2", "H3", "H4"]
+          },
+          "heading_text": {
+            "type": "string"
+          },
+          "section_goal": {
+            "type": "string"
+          }
+        },
+        "required": ["heading_level", "heading_text", "section_goal"]
+      },
+      "description": "Hierarchical outline specifying goals for each section."
+    },
+    "must_cover_topics": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Key sub-topics or technical concepts that must be covered."
+    },
+    "faq_opportunities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "answer_guideline": {
+            "type": "string"
+          }
+        },
+        "required": ["question", "answer_guideline"]
+      },
+      "description": "Common search queries or user questions to address."
+    },
+    "internal_link_recommendations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "target_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "anchor_text_suggestion": {
+            "type": "string"
+          },
+          "why_it_matters": {
+            "type": "string"
+          }
+        },
+        "required": ["target_url", "anchor_text_suggestion", "why_it_matters"]
+      },
+      "description": "Internal link recommendations chosen strictly from the provided linking inventory."
+    },
+    "cta_recommendation": {
+      "type": "object",
+      "properties": {
+        "cta_type": {
+          "type": "string",
+          "enum": ["primary", "secondary"]
+        },
+        "placement_suggestion": {
+          "type": "string"
+        },
+        "copy_direction": {
+          "type": "string"
+        }
+      },
+      "required": ["cta_type", "placement_suggestion", "copy_direction"]
+    },
+    "differentiation_notes": {
+      "type": "string",
+      "description": "Tactical instructions on how to make this page stand out compared to existing rankings."
+    },
+    "input_gaps_or_risks": {
+      "type": "string",
+      "description": "Notes about missing context or weak strategy inputs from the request."
+    },
+    "confidence_band": {
+      "type": "string",
+      "enum": ["high", "medium", "low"],
+      "description": "Overall confidence score based on signal strength."
+    },
+    "needs_human_review": {
+      "type": "boolean",
+      "description": "Flag to route this brief to manual review if quality metrics are low or thresholds are tripped."
+    },
+    "review_reason": {
+      "type": "string",
+      "description": "Explanation of why manual review was flagged."
+    }
+  },
+  "required": [
+    "brief_summary",
+    "primary_keyword",
+    "secondary_keywords",
+    "search_intent_classification",
+    "target_reader",
+    "reader_problem",
+    "content_goal",
+    "recommended_angle",
+    "suggested_title_options",
+    "meta_description_direction",
+    "recommended_outline",
+    "must_cover_topics",
+    "faq_opportunities",
+    "internal_link_recommendations",
+    "cta_recommendation",
+    "differentiation_notes",
+    "input_gaps_or_risks",
+    "confidence_band",
+    "needs_human_review",
+    "review_reason"
+  ]
+}
